@@ -1,3 +1,4 @@
+import { API_BASE } from "./engineLocation";
 import { ENGINE_UNREACHABLE } from "./errors";
 
 export type ImageTask = "text-to-image" | "edit" | "inpaint" | "outpaint";
@@ -239,7 +240,6 @@ export interface LoadModelRequest {
   height: number;
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 /** A health check answers at once; one that hangs counts as no answer. */
 const HEALTH_TIMEOUT = 5000;
 

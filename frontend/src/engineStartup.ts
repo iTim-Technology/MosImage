@@ -1,4 +1,5 @@
 import { EngineUnreachableError } from "./api";
+import { REMOTE_HOST } from "./engineLocation";
 import { ENGINE_LOG, START_SCRIPT } from "./platform";
 
 /** Python, PyTorch and the model code take a while to import on a cold start. */
@@ -40,9 +41,19 @@ export async function untilEngineAnswers<T>(attempt: () => Promise<T>, { patienc
 
 export interface StartFailure { title: string; detail: string; hint: string }
 
-/** What the start screen says when the engine did not come up; `inApp` is the desktop app, which starts it. */
-export function describeStartFailure(error: unknown, inApp: boolean): StartFailure {
+/**
+ * What the start screen says when the engine did not come up; `inApp` is the desktop app,
+ * which starts it, and `remote` the host of an engine on another computer, which it does not.
+ */
+export function describeStartFailure(error: unknown, inApp: boolean, remote: string | null = REMOTE_HOST): StartFailure {
   const seconds = Math.round(ENGINE_START_PATIENCE / 1000);
+  if (remote) return {
+    title: "MosImage couldn't reach its engine",
+    detail: error instanceof Error && !(error instanceof EngineUnreachableError)
+      ? `The engine on ${remote} answered, but reported a problem: ${error.message}`
+      : `The engine on ${remote} didn't answer within ${seconds} seconds.`,
+    hint: "Check that the computer it runs on is on, that its engine is running, and that this computer can reach it. Then try again.",
+  };
   return {
     title: "MosImage couldn't start its engine",
     detail: error instanceof Error && !(error instanceof EngineUnreachableError)

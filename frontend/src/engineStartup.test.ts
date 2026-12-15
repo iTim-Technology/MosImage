@@ -90,6 +90,14 @@ describe("start-up failure wording", () => {
     expect(describeStartFailure(new ApiError("Database is locked", 500), true).detail).toBe("The local engine started, but reported a problem: Database is locked");
   });
 
+  it("names the other computer when the engine runs there", () => {
+    const failure = describeStartFailure(new EngineUnreachableError(), true, "studio.example.ts.net");
+    expect(failure.detail).toBe("The engine on studio.example.ts.net didn't answer within 90 seconds.");
+    expect(failure.hint).not.toMatch(/engine\.log|reopen|close/i);
+    expect(describeStartFailure(new ApiError("Database is locked", 500), true, "studio.example.ts.net").detail)
+      .toBe("The engine on studio.example.ts.net answered, but reported a problem: Database is locked");
+  });
+
   it("points a browser at the start script", () => {
     expect(describeStartFailure(new EngineUnreachableError(), false).hint).toBe(`Start it with ${START_SCRIPT} in the MosImage folder, then try again.`);
   });

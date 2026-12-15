@@ -1,5 +1,6 @@
 //! Starts the local Python engine with the app, restarts it after a hard cancel
 //! or crash, and stops it cleanly on exit, like backend/supervisor.ps1 does.
+//! A build for an engine on another computer (MOSIMAGE_ENGINE_URL) does none of this.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
@@ -16,6 +17,9 @@ const PORT: u16 = match option_env!("MOSIMAGE_PORT") {
     Some(port) => parse_port(port),
     None => 8000,
 };
+/// MOSIMAGE_ENGINE_URL at build time: the UI uses the engine there, so this app
+/// starts none, and never stops one either.
+const REMOTE_ENGINE: Option<&str> = option_env!("MOSIMAGE_ENGINE_URL");
 /// Cancelling a job and unloading the models takes a few seconds; after this the engine is ended.
 const STOP_GRACE: Duration = Duration::from_secs(20);
 const RESTART_DELAY: Duration = Duration::from_secs(1);
@@ -41,6 +45,9 @@ struct Supervised {
 
 impl Engine {
     pub fn start() -> Self {
+        if uses_remote_engine() {
+            return Self { state: None };
+        }
         // An engine started separately, for example with start.cmd, is left alone.
         if is_listening() {
             return Self { state: None };
@@ -182,6 +189,10 @@ fn supervise(state: &Mutex<Supervised>) {
             return;
         }
     }
+}
+
+fn uses_remote_engine() -> bool {
+    REMOTE_ENGINE.is_some_and(|url| !url.trim().is_empty())
 }
 
 fn lock(state: &Mutex<Supervised>) -> MutexGuard<'_, Supervised> {

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { REMOTE_HOST } from "../engineLocation";
 import { StartFailure } from "../engineStartup";
 import { handOffSplash } from "../splash";
 import { Icon } from "./Icon";
@@ -6,7 +7,7 @@ import { Icon } from "./Icon";
 /** After this the start screen explains that a cold start takes longer. */
 const SLOW_START = 15_000;
 
-/** Shown below the top bar until the local engine first answers, while the desktop app starts it. */
+/** Shown below the top bar until the engine first answers, while the desktop app starts it or connects to one on another computer. */
 export function StartupScreen({ failure, onRetry }: { failure: StartFailure | null; onRetry: () => void }) {
   const [slow, setSlow] = useState(false);
   const markRef = useRef<HTMLDivElement>(null);
@@ -30,7 +31,9 @@ export function StartupScreen({ failure, onRetry }: { failure: StartFailure | nu
   return <section className="startup-screen" role="status">
     {mark}
     <h1>Starting MosImage…</h1>
-    <p>{slow ? "Still starting. After a restart or an update, this can take up to a minute." : "Getting the local engine ready. This takes a few seconds."}</p>
+    <p>{REMOTE_HOST
+      ? (slow ? `Still waiting for the engine on ${REMOTE_HOST}. After a restart or an update, this can take up to a minute.` : `Connecting to the engine on ${REMOTE_HOST}.`)
+      : (slow ? "Still starting. After a restart or an update, this can take up to a minute." : "Getting the local engine ready. This takes a few seconds.")}</p>
     <div className="startup-progress" aria-hidden="true"><i /></div>
   </section>;
 }

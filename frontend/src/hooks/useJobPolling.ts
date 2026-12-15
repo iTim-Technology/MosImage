@@ -57,7 +57,7 @@ export function useJobPolling({ job, setJob, cancellation, onCompleted, onError,
             return;
           }
           handlers.current.onDisconnected();
-          handlers.current.onError("Cancellation was requested, but the local engine has not reconnected. Reconnect to continue.");
+          handlers.current.onError("Cancellation was requested, but the engine has not reconnected. Reconnect to continue.");
         } else handlers.current.onError(err instanceof Error ? err.message : "The operation failed.");
         cancellation.current = null;
         setJob(current => current?.id === id ? { ...current, status: "failed" } : current);

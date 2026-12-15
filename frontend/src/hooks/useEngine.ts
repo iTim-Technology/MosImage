@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { DocumentRecord, GenerationRecord, ModelInfo, SystemInfo, checkHealth, getSystemInfo, listDocuments, listHistory, listModels } from "../api";
 import { ENGINE_START_PATIENCE, StartFailure, describeStartFailure, untilEngineAnswers } from "../engineStartup";
 import { applyPresetModels } from "../generation/presets";
+import { REMOTE_HOST } from "../engineLocation";
 import { IN_APP, START_SCRIPT } from "../platform";
 import { useEngineWarmUp } from "./useEngineWarmUp";
 
-/** The connection to the local engine, its models and the library lists. */
+/** The connection to the engine, its models and the library lists. */
 export function useEngine(setError: (message: string | null) => void) {
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [system, setSystem] = useState<SystemInfo | null>(null);
@@ -41,7 +42,9 @@ export function useEngine(setError: (message: string | null) => void) {
     } catch (err) {
       if (cancelled()) return;
       setOnline(false);
-      if (startedRef.current) setError(`The local engine is unavailable. Reopen the MosImage app or run ${START_SCRIPT}, then reconnect.`);
+      if (startedRef.current) setError(REMOTE_HOST
+        ? `The engine on ${REMOTE_HOST} is unavailable. Check that it is running and that this computer can reach it, then reconnect.`
+        : `The local engine is unavailable. Reopen the MosImage app or run ${START_SCRIPT}, then reconnect.`);
       else setStartFailure(describeStartFailure(err, IN_APP));
     }
     setConnecting(false);

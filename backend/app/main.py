@@ -95,11 +95,21 @@ def system() -> dict:
     return system_info()
 
 
+# Set by a reverse proxy, such as `tailscale serve`, that makes the engine reachable from another computer.
+PROXY_HEADERS = ("forwarded", "x-forwarded-for", "x-real-ip", "tailscale-user-login")
+
+
 @app.post("/api/shutdown", status_code=202)
-async def shutdown_engine(x_mosimage_token: str | None = Header(None)) -> dict[str, str]:
-    """Stops the engine the way Ctrl+C does: cancel jobs, unload models, exit."""
+async def shutdown_engine(request: Request, x_mosimage_token: str | None = Header(None)) -> dict[str, str]:
+    """Stops the engine the way Ctrl+C does: cancel jobs, unload models, exit.
+
+    Only the app on this computer that started the engine may: an app elsewhere,
+    which reaches it through a proxy, must not stop it for everyone.
+    """
     if not settings.shutdown_token:
         raise HTTPException(status_code=404, detail="Not Found")
+    if any(header in request.headers for header in PROXY_HEADERS):
+        raise HTTPException(status_code=403, detail="The engine can only be stopped from its own computer.")
     if not x_mosimage_token or not secrets.compare_digest(x_mosimage_token, settings.shutdown_token):
         raise HTTPException(status_code=403, detail="Invalid shutdown token.")
     _schedule_exit()
