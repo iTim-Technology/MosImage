@@ -226,7 +226,8 @@ class Flux2KleinPlacementTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source.save(root / "source.png")
-            with patch("app.models.flux2_klein.require_generation_device"), patch("app.models.flux2_klein.selected_device", return_value="cuda"), \
+            # Real torch, so a CPU generator: the suite also runs where torch has no CUDA.
+            with patch("app.models.flux2_klein.require_generation_device"), patch("app.models.flux2_klein.selected_device", return_value="cpu"), \
                     patch.object(self.provider, "_load_torch", return_value=torch), patch.object(self.provider, "_load_pipe", return_value=pipe), \
                     patch.object(self.provider, "_configure_edit_adapters"), patch.object(self.provider, "_configure_loras"), \
                     patch.object(self.provider, "_encode_prompt"):
