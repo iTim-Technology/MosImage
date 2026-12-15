@@ -1,7 +1,7 @@
 # MosImage documentation
 
 Status: Current reference
-Last verified: 2026-10-17
+Last verified: 2026-10-21
 
 The guide and architecture describe the current implementation. The roadmap owns remaining scope and next steps. Dated notes and benchmark reports preserve historical decisions and measurements; their timings and acceptance results apply to the recorded fixtures and runtime.
 
@@ -13,6 +13,8 @@ The guide and architecture describe the current implementation. The roadmap owns
 
 ## Benchmarks
 
+- [Ideogram 4.6 dev versus current Klein 9B, 10 December 2026](../benchmarks/IDEOGRAM46_2026-12-10.md): 48 local renders on the FLUX 3 cases with the official NF4 weights. Flawless typography, but about three times Klein's cached render time, no mask input and seams in expansion. Not recommended; Quality remains Klein 9B.
+- [Bria Fibo 2.0 edit-turbo versus current Klein 9B, 30 October 2026](../benchmarks/FIBO2_2026-10-30.md): 66 local renders on the FLUX 3 editing cases, with Fibo quantized on load to NVFP4 and FP8. It fits 16 GB but takes about twice Klein's cached render time, fails masked removal and fills the whole masked box with inserted references. Not recommended; Quality remains Klein 9B.
 - [FLUX 3 Image Klein versus current Klein 9B, 15 October 2026](../benchmarks/FLUX3_KLEIN_2026-10-15.md): 78 successful local images/requests, matched captions plus current-prompt controls, native Windows NVFP4 and a working sequential 16 GB lifecycle. The user rejected integration: selective visual gains at about twice the cached render time do not meet the required speed or quality improvement. Quality remains Klein 9B.
 
 - [SAM 3 prompt refinement and real-photo evaluation, 10 October 2026](../benchmarks/SAM3_REFINEMENT_2026-10-10.md): completed threshold calibration, equal-input correction clicks/boxes, official pedestrian masks and exploratory fixture recovery; 593 verified masks, 276 identical evaluation repetitions, similar refined point quality, GPU speed and absent-concept rejection gains, with annotation limits.
@@ -35,6 +37,7 @@ The guide and architecture describe the current implementation. The roadmap owns
 
 These notes are dated snapshots. They record what was tried, measured and decided at the time. Where they disagree with the guide, the guide describes the current behaviour.
 
+- [Community LoRAs on Quality, 21 October 2026](notes/2026-10-21-lora-ab.md): Delight and Remove-9B against the prompt alone and app Remove, why Remove-9B cannot work here, and why app Remove now leaves the selection out of the condition image.
 - [Quality, speed and UX sweep, 10 October 2026](notes/2026-10-10-quality-speed-sweep.md): hidden token growth, tolerant ring seam matching, grain matching, area-based model size, automatic edges, unload policy and faster polling, with before/after timings and a ComfyUI community check.
 - [Image quality across generation, inpaint and outpaint, 9 October 2026](notes/2026-10-09-image-quality-research.md): pre-change pipeline findings, CPU overlap/resolution probe, LoRA candidates and proposed evaluation stages, with a link to the implemented first slice.
 - [Focus implementation and validation](notes/2026-10-07-focus-implementation.md): historical delivery log and regression evidence through 10 October; use the guide for current behaviour.
