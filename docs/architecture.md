@@ -36,7 +36,7 @@ MosImage is two local processes: a FastAPI engine that owns the models, the job 
 | `loras.py` | `/api` | the files in the LoRA folder and the models each one fits |
 | `common.py` | | shared helpers: bounded upload reads, parameter parsing, capability, reference and LoRA checks, `http_errors()` for mapping exceptions to status codes |
 
-`main.py` keeps only the app setup: CORS, static file serving for `/files/images/`, health, system info, engine warm-up, model load/unload and shutdown.
+`main.py` keeps only the app setup: CORS, static file serving for `/files/images/`, health, system info, engine warm-up, model load/unload and shutdown. With `idle_unload_minutes` set, `idle.py` watches the GPU lane (`JobManager.gpu_idle_seconds`) and queues `registry.unload_all` on that lane once it has been idle that long, so the unload never runs during an edit.
 
 ### Jobs
 

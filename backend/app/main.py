@@ -17,6 +17,7 @@ from PIL import Image
 
 from . import documents, references, storage
 from .config import settings
+from .idle import IdleUnloader
 from .jobs import JobCancelled, JobControl, jobs
 from .models.registry import registry
 from .routes import documents as document_routes
@@ -47,9 +48,15 @@ async def lifespan(_app: FastAPI):
         threading.Thread(target=_exit_with_parent, args=(os.getppid(), settings.watch_pid), name="parent-watch", daemon=True).start()
     if settings.warm_up_on_start:
         warm_up_job_id = jobs.submit("load-model", _warm_up_engine).id
+    idle = None
+    if settings.idle_unload_minutes > 0:
+        idle = IdleUnloader(jobs, registry.any_loaded, registry.unload_all, settings.idle_unload_minutes * 60)
+        idle.start()
     try:
         yield
     finally:
+        if idle is not None:
+            idle.stop()
         jobs.shutdown(wait=True)
         registry.unload_all()
 

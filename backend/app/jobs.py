@@ -123,12 +123,16 @@ class JobManager:
         self._executors = {"gpu": ThreadPoolExecutor(max_workers=1), "cpu": ThreadPoolExecutor(max_workers=1)}
         self._jobs: dict[str, Job] = {}
         self._lock = Lock()
+        # When the GPU lane last started or finished work, for unloading idle models.
+        self._gpu_active_at = monotonic()
 
     def submit(self, kind: TaskKind, fn: Callable[[JobControl], JobResult]) -> Job:
         job = Job(id=str(uuid4()), kind=kind)
         with self._lock:
             self._cleanup_retained_jobs()
             self._jobs[job.id] = job
+            if _lane(kind) == "gpu":
+                self._gpu_active_at = monotonic()
         job.future = self._executors[_lane(kind)].submit(self._run, job.id, fn)
         return job
 
@@ -136,6 +140,17 @@ class JobManager:
         """Runs a synchronous operation on the CPU worker lane, sharing it with selection jobs."""
         future = self._executors["cpu"].submit(fn)
         return future.result()
+
+    def run_gpu(self, fn: Callable[[], Any]) -> Future:
+        """Queues an operation on the GPU worker lane, after the jobs already queued there, without a job of its own."""
+        return self._executors["gpu"].submit(fn)
+
+    def gpu_idle_seconds(self) -> float | None:
+        """Seconds since the GPU lane last had work, or None while a GPU job is queued or running."""
+        with self._lock:
+            if any(_lane(job.kind) == "gpu" and job.status in {"queued", "running", "cancelling"} for job in self._jobs.values()):
+                return None
+            return monotonic() - self._gpu_active_at
 
     def _cleanup_retained_jobs(self) -> None:
         now = monotonic()
@@ -282,6 +297,8 @@ class JobManager:
         finally:
             if _lane(job.kind) == "gpu":
                 release_cached_memory()
+                with self._lock:
+                    self._gpu_active_at = monotonic()
         selection = result if isinstance(result, SelectionResult) else None
         generation_ids = result if isinstance(result, list) else ([result] if isinstance(result, int) else [])
         with self._lock:
