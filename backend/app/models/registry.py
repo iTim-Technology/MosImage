@@ -45,6 +45,9 @@ class ModelRegistry:
     def preload(self, request: LoadModelRequest, control: JobControl) -> None:
         self.activate(request.model_name).preload(request, control)
 
+    def any_loaded(self) -> bool:
+        return any(provider.info().loaded for provider in self._providers.values())
+
     def unload_all(self) -> None:
         for provider in self._providers.values():
             provider.unload()

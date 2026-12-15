@@ -99,6 +99,10 @@ class Settings(BaseSettings):
     max_image_pixels: int = 64_000_000
     # Finished jobs stay queryable this long, so a slow poll still sees the result.
     job_retention_seconds: float = 600.0
+    # Unload the image models after this many minutes without GPU work, so an
+    # engine that keeps running frees its memory; the next edit loads them again.
+    # 0 keeps them loaded until the engine stops.
+    idle_unload_minutes: float = 0.0
     # Load and warm the Quality model and SAM while the UI opens.
     warm_up_on_start: bool = True
     # Empty means the Quality model of the device profile (Fast on a Mac without room for it).
