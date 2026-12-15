@@ -1,4 +1,5 @@
 import { DocumentRecord, JobStatus, SystemInfo } from "../api";
+import { REMOTE_HOST } from "../engineLocation";
 import { describeJob } from "../generation/progress";
 import { isActiveJob } from "../hooks/useJobPolling";
 import { Icon } from "./Icon";
@@ -46,8 +47,8 @@ export function TopBar({ document, onRename, online, connecting, system, warmUp,
 }
 
 function EngineStatus({ online, connecting, system, warmUp }: { online: boolean; connecting: boolean; system: SystemInfo | null; warmUp: JobStatus | null }) {
-  const device = system?.device_name ?? system?.cuda_device ?? "Local engine";
-  if (!online && connecting) return <span className="engine-status warming" role="status" title="Starting the local engine…"><i />Starting</span>;
+  const device = system?.device_name ?? system?.cuda_device ?? (REMOTE_HOST ? `Engine on ${REMOTE_HOST}` : "Local engine");
+  if (!online && connecting) return <span className="engine-status warming" role="status" title={REMOTE_HOST ? `Connecting to the engine on ${REMOTE_HOST}…` : "Starting the local engine…"}><i />{REMOTE_HOST ? "Connecting" : "Starting"}</span>;
   if (!online) return <span className="engine-status offline" title={device}><i />Offline</span>;
   if (warmUp && isActiveJob(warmUp)) {
     const text = describeJob(warmUp);

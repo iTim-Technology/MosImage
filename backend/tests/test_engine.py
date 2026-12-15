@@ -34,6 +34,14 @@ class EngineShutdownTests(unittest.TestCase):
         with patch.object(settings, "shutdown_token", None):
             self.assertEqual(TestClient(main.app).post("/api/shutdown").status_code, 404)
 
+    def test_shutdown_through_a_proxy_is_refused_even_with_the_token(self) -> None:
+        with patch.object(settings, "shutdown_token", "secret"), patch("app.main._schedule_exit") as schedule:
+            client = TestClient(main.app)
+            for header in ("X-Forwarded-For", "Forwarded", "X-Real-IP", "Tailscale-User-Login"):
+                response = client.post("/api/shutdown", headers={"X-MosImage-Token": "secret", header: "100.64.0.7"})
+                self.assertEqual(response.status_code, 403, header)
+            schedule.assert_not_called()
+
     def test_shutdown_needs_the_matching_token_and_then_exits_gracefully(self) -> None:
         with patch.object(settings, "shutdown_token", "secret"), patch("app.main._schedule_exit") as schedule:
             client = TestClient(main.app)

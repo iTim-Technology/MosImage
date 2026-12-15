@@ -146,7 +146,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. The frontend expects the API at `http://127.0.0.1:8000` unless `VITE_API_BASE_URL` is set; `MOSIMAGE_PORT` alone points it at `http://127.0.0.1:<port>`.
+Open `http://localhost:5173`. The frontend expects the API at `http://127.0.0.1:8000` unless `VITE_API_BASE_URL` is set; `MOSIMAGE_PORT` alone points it at `http://127.0.0.1:<port>`. `MOSIMAGE_ENGINE_URL` points it at an engine on another computer (see [An engine on another computer](#an-engine-on-another-computer)).
 
 The English Focus layout gives most of the viewport to the image in every mode. A compact tool rail and command dock stay visible; Generation settings and Canvas size open modal panels, selection refinement opens a contextual popover, and Library opens a separate drawer. Results replace the command dock with a small review strip; compare them with the original, then Apply or Discard. **View original** swaps the whole canvas back to the picture; **Split compare** shows the original on the left and the proposal on the right of a divider you drag across the canvas. Expand offers neither, because it changes the canvas size. **Apply & mask** applies a layer result and opens its layer mask straight away, so you can brush parts of the original back in. Fit, zoom, open and document undo/redo remain directly accessible. The engine indicator shows connection state; `/api/system` exposes the detailed hardware profile.
 
@@ -309,3 +309,24 @@ $shortcut.TargetPath = $exe; $shortcut.WorkingDirectory = Split-Path $exe; $shor
 Run it from the repository root.
 
 The engine is not bundled into the installer: Python with CUDA PyTorch, Diffusers and the NVFP4 kernels is several gigabytes, and the models download to the Hugging Face cache on first use.
+
+### An engine on another computer
+
+A Mac with too little memory for the models can use the engine on another computer instead. Build the app with `MOSIMAGE_ENGINE_URL` set to that engine's address; the UI then talks to it, and the app starts no engine of its own and never stops the one it uses. Without the variable the app behaves as described above.
+
+```bash
+cd frontend
+MOSIMAGE_ENGINE_URL=https://studio.example.ts.net:8443 npm run tauri:build:mac:remote
+```
+
+This builds `src-tauri/target/release/bundle/macos/MosImage.app` without installing it, so it can be built on the computer that runs the engine and copied to the other Mac, which needs neither Rust nor Python. Copy it with `rsync -a` or `scp -r` into `/Applications`; a copy that arrives through AirDrop or a download is quarantined, which `xattr -dr com.apple.quarantine /Applications/MosImage.app` lifts. A later `npm run tauri:build:mac` builds the local app again in the same folder, so copy the remote one first.
+
+The engine has no login, so keep it on `127.0.0.1` and never bind it to a LAN or public address. Make it reachable only over a private network through a proxy that terminates HTTPS, for example Tailscale:
+
+```bash
+tailscale serve --bg --https=8443 http://127.0.0.1:8000
+```
+
+The app's WebKit view needs HTTPS for an address other than this computer, and the engine already accepts the app's origin (`tauri://localhost`). Every device that can reach the proxy can use the engine, so limit that in the network's access rules if needed.
+
+The engine must keep running while the app on the other Mac is open, so do not rely on the desktop app there, which stops its engine when it closes. Run it as a service instead, for example a LaunchAgent that runs `.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000` in `backend/` with `MOSIMAGE_SUPERVISED=true` and restarts it when it exits (`KeepAlive`), because a hard cancel ends the engine and relies on a restart. Leave `MOSIMAGE_SHUTDOWN_TOKEN` unset, so `/api/shutdown` is off. The desktop app on that computer finds the engine already listening and uses it without stopping it. Both apps then share one engine and one library. `/api/shutdown` refuses requests that came through a proxy, so no other computer can stop it, even with a token.
